@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { PanelWindow, useReveal, type Anchor } from "@/components/panel-window";
 import type { Note } from "@/content/notes";
+import { stageScale } from "@/lib/stage";
 import { useMobile } from "@/lib/use-mobile";
 
 /**
@@ -25,7 +26,7 @@ function ImageView({ image, open }: { image: NonNullable<Note["image"]>; open: b
       height={image.h}
       decoding="async"
       draggable={false}
-      className="card-lift block h-auto max-h-[64svh] w-full select-none object-contain max-md:max-h-[calc(50svh_-_0.27*var(--dial)_-_132px)]"
+      className="card-lift block h-auto max-h-[calc(64svh/var(--s,1))] w-full select-none object-contain max-md:max-h-[calc((50svh_-_0.27*var(--dial))/var(--s,1)_-_132px)]"
     />
   );
   return (
@@ -69,7 +70,7 @@ function VideoView({ video, open }: { video: NonNullable<Note["video"]>; open: b
             loop
             playsInline
             preload="metadata"
-            className="card-lift block h-[64svh] max-h-full w-auto max-w-full rounded-[3px] bg-black object-contain max-md:h-[56svh]"
+            className="card-lift block h-[calc(64svh/var(--s,1))] max-h-full w-auto max-w-full rounded-[3px] bg-black object-contain max-md:h-[calc(56svh/var(--s,1))]"
             style={{ aspectRatio: "9 / 16" }}
           />
         )}
@@ -90,7 +91,8 @@ function PinchZoom({ open, children }: { open: boolean; children: React.ReactNod
     const el = box.current;
     if (!el) return;
     const { s, x, y } = view.current;
-    el.style.transform = `translate(${x}px, ${y}px) scale(${s})`;
+    const z = stageScale(innerWidth, innerHeight); // fingers move in screen px, the window is drawn scaled
+    el.style.transform = `translate(${x / z}px, ${y / z}px) scale(${s})`;
   };
   const clamp = (s: number, x: number, y: number) => {
     const el = box.current!;

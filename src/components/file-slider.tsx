@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { dialWidth } from "@/lib/use-mobile";
+import { useEffect, useRef } from "react";
+import { useStage } from "@/lib/use-mobile";
 
 /** On a phone the name in the top bar ends here (it starts 56px down and its line is 32px tall). */
 const NAME_BOTTOM = 88;
@@ -21,14 +21,7 @@ const LABEL_PX = 13;
  * of the room it really has.
  */
 export function useSlideSize(outer: boolean) {
-  const [size, setSize] = useState(() => ({ W: innerWidth, H: innerHeight }));
-  useEffect(() => {
-    const onResize = () => setSize({ W: innerWidth, H: innerHeight });
-    addEventListener("resize", onResize);
-    return () => removeEventListener("resize", onResize);
-  }, []);
-  const { W, H } = size;
-  const dialW = dialWidth(W, H);
+  const { s: scale, W, H, dialW } = useStage();
   // From the bottom of the name to the top of the dial's labels.
   const space = (k: number) => H / 2 - dialW * k - LABEL_PX - NAME_BOTTOM;
   const pad = 16;
@@ -43,7 +36,7 @@ export function useSlideSize(outer: boolean) {
   let slide = (W - pad) / (whole + 0.5);
   while (rowH(slide) > space(LABEL_TOP.outer) - 2 * MIN_GAP && slide > 56) slide = (W - pad) / (++whole + 0.5);
   const top = NAME_BOTTOM + Math.max(0, (space(outer ? LABEL_TOP.outer : LABEL_TOP.inner) - rowH(slide)) / 2);
-  return { slide, file: slide * 0.8, top, lines: lines(slide), font: font(slide) };
+  return { scale, slide, file: slide * 0.8, top, lines: lines(slide), font: font(slide) };
 }
 
 export interface Slide {
@@ -64,7 +57,7 @@ export interface Slide {
  * onto a second line when needed), and the next file always peeking in from the right edge.
  */
 export function FileSlider({ slides, open, resetKey, outer = false }: { slides: Slide[]; open: boolean; resetKey?: string; outer?: boolean }) {
-  const { slide, file, top, lines, font } = useSlideSize(outer);
+  const { scale, slide, file, top, lines, font } = useSlideSize(outer);
   const row = useRef<HTMLDivElement>(null);
   useEffect(() => {
     row.current?.scrollTo({ left: 0 });
@@ -75,7 +68,7 @@ export function FileSlider({ slides, open, resetKey, outer = false }: { slides: 
       ref={row}
       aria-hidden={!open}
       inert={!open}
-      style={{ top }}
+      style={{ top, zoom: scale }}
       className={`fixed inset-x-0 z-[6] flex snap-x snap-proximity overflow-x-auto overflow-y-hidden overscroll-x-contain scroll-pl-4 pb-1 pl-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden transition-opacity duration-300 ${
         open ? "opacity-100" : "pointer-events-none opacity-0"
       }`}

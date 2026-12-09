@@ -180,7 +180,7 @@ export function CatchMe() {
         </button>
       ))}
       {played && (
-        <p aria-live="polite" aria-label={`caught ${score.caught}, lost ${score.lost}`} className="pointer-events-none fixed inset-x-0 top-[52px] z-[16] text-center text-[12px] tabular-nums text-ink-soft font-medium">
+        <p aria-live="polite" aria-label={`caught ${score.caught}, lost ${score.lost}`} className="fit pointer-events-none fixed inset-x-0 top-[52px] z-[16] text-center text-[12px] tabular-nums text-ink-soft font-medium">
           <ScoreLine caught={score.caught} lost={score.lost} />
         </p>
       )}

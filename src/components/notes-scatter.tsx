@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useMemo, useState } from "react";
 import type { Note } from "@/content/notes";
 import { FileSlider, type Slide } from "@/components/file-slider";
 import { ImageTile, PageArt, VideoTile } from "@/components/page-art";
-import { dialWidth, useMobile } from "@/lib/use-mobile";
+import { CursorTip, type Tip } from "@/components/cursor-tip";
+import { useMobile, useStage } from "@/lib/use-mobile";
 import { grid, type KeepOut } from "@/components/work-scatter";
 
 /** Where each group's cluster centres, as a fraction of the screen. Experience top left, the rest below it. */
@@ -27,30 +28,6 @@ const CLUSTER = {
     [2.3, -0.5],
   ],
 } as const;
-
-/** Prompt that types out just under the mouse while a file is hovered, and follows it. Text only, inverted like the ball cursor. */
-function CursorTip({ text, x, y }: { text: string; x: number; y: number }) {
-  const ref = useRef<HTMLSpanElement>(null);
-  const [n, setN] = useState(0);
-  useEffect(() => {
-    const move = (e: PointerEvent) => ref.current && (ref.current.style.transform = `translate(${e.clientX + 12}px, ${e.clientY + 24}px)`);
-    addEventListener("pointermove", move);
-    let i = 0;
-    const t = setInterval(() => {
-      setN(++i);
-      if (i >= text.length) clearInterval(t);
-    }, 22);
-    return () => {
-      removeEventListener("pointermove", move);
-      clearInterval(t);
-    };
-  }, [text]);
-  return (
-    <span ref={ref} aria-hidden className="pointer-events-none fixed left-0 top-0 z-[100] whitespace-nowrap font-file text-[12px] text-white mix-blend-difference font-medium" style={{ transform: `translate(${x + 12}px, ${y + 24}px)` }}>
-      {text.slice(0, n)}
-    </span>
-  );
-}
 
 type Props = {
   notes: Note[];
@@ -100,17 +77,12 @@ function NotesSlider({ notes, open, selectedId, openIds, onSelect, onOpen }: Pro
  * together, the skills, hobbies and ID files together. One click or tap opens a file.
  */
 function NotesDesktop({ notes, open, delay = 0, selectedId, openIds, onSelect, onOpen }: Props) {
-  const [size, setSize] = useState(() => ({ W: innerWidth, H: innerHeight }));
-  useEffect(() => {
-    const onResize = () => setSize({ W: innerWidth, H: innerHeight });
-    addEventListener("resize", onResize);
-    return () => removeEventListener("resize", onResize);
-  }, []);
-
-  const [tip, setTip] = useState<{ text: string; x: number; y: number } | null>(null);
+  const [tip, setTip] = useState<Tip | null>(null);
   const [hoverId, setHoverId] = useState<string>(); // the same hover as the Work folders: the file tips and tilts
-  const { W, H } = size;
-  const dial = dialWidth(W, H) * 0.27; // menu ring plus labels
+  // Arranged once for the reference screen, then stretched to this one, so the scatter is the same everywhere.
+  const { s: scale, W: vw, H: vh, ref, refDialW } = useStage();
+  const { W, H } = ref;
+  const dial = refDialW * 0.27; // menu ring plus labels
   // The About window sits right of the dial (below it on narrow screens): keep files out of its way.
   const beside = W / 2 - dial - 40 - 24 >= 340;
 
@@ -235,7 +207,7 @@ function NotesDesktop({ notes, open, delay = 0, selectedId, openIds, onSelect, o
   return (
     <>
       {notes.map((n, i) => {
-        const s = spots[n.id];
+        const s = { x: ((spots[n.id].x + w / 2) * vw) / W - w / 2, y: ((spots[n.id].y + h / 2) * vh) / H - h / 2 };
         const selected = open && selectedId === n.id;
         const isOpen = open && openIds.includes(n.id);
         const on = open && hoverId === n.id;
@@ -247,26 +219,27 @@ function NotesDesktop({ notes, open, delay = 0, selectedId, openIds, onSelect, o
             aria-hidden={!open}
             inert={!open}
             aria-label={`${n.file}: click to open`}
-            onPointerEnter={(e) => e.pointerType === "mouse" && setTip({ text: n.hint, x: e.clientX, y: e.clientY })}
+            onPointerEnter={(e) => e.pointerType === "mouse" && setTip({ text: n.hint, x: e.clientX, y: e.clientY, file: e.currentTarget.getBoundingClientRect() })}
             onPointerLeave={() => setTip(null)}
             onMouseEnter={() => setHoverId(n.id)}
             onMouseLeave={() => setHoverId((v) => (v === n.id ? undefined : v))}
             onFocus={() => setHoverId(n.id)}
             onBlur={() => setHoverId((v) => (v === n.id ? undefined : v))}
-            onClick={(e) => (onSelect(n.id), onOpen(n.id, e.currentTarget.getBoundingClientRect()))} // one click or tap opens a file
+            onClick={(e) => (setTip(null), onSelect(n.id), onOpen(n.id, e.currentTarget.getBoundingClientRect()))} // one click or tap opens a file
             onKeyDown={(e) => e.key === "Enter" && onOpen(n.id, e.currentTarget.getBoundingClientRect())}
             className="group fixed left-0 top-0 z-[5] block touch-manipulation select-none text-left outline-none transition-[transform,opacity] duration-500 ease-[cubic-bezier(.2,1,.3,1)] animate-[file-in_0.9s_cubic-bezier(.2,1,.3,1)_backwards]"
             style={
               {
                 width: w,
-                transform: open ? `translate(${s.x}px, ${s.y}px)` : `translate(${W / 2 - w / 2}px, ${H / 2 - h / 2}px) scale(0.2)`,
+                zoom: scale,
+                transform: open ? `translate(${s.x}px, ${s.y}px)` : `translate(${vw / 2 - w / 2}px, ${vh / 2 - h / 2}px) scale(0.2)`,
                 opacity: open ? 1 : 0,
                 pointerEvents: open ? undefined : "none",
                 // One by one, quickly, both ways.
                 transitionDelay: open ? `${delay + i * 20}ms` : `${i * 12}ms`,
                 animationDelay: `${delay + i * 40}ms`,
-                "--from-x": `${W / 2 - w / 2}px`,
-                "--from-y": `${H / 2 - h / 2}px`,
+                "--from-x": `${vw / 2 - w / 2}px`,
+                "--from-y": `${vh / 2 - h / 2}px`,
               } as React.CSSProperties
             }
           >
@@ -295,7 +268,7 @@ function NotesDesktop({ notes, open, delay = 0, selectedId, openIds, onSelect, o
           </button>
         );
       })}
-      {open && tip && <CursorTip key={tip.text} text={tip.text} x={tip.x} y={tip.y} />}
+      {open && tip && <CursorTip key={tip.text} {...tip} />}
     </>
   );
 }

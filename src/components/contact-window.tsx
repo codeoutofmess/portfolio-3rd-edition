@@ -9,7 +9,7 @@ import { useMobile } from "@/lib/use-mobile";
 type Status = "idle" | "sending" | "sent" | "error";
 
 const field =
-  "w-full border-b border-line bg-transparent py-2 text-[16px] lg:text-[14px] outline-none transition-colors placeholder:text-ink-dim focus:border-ink font-medium";
+  "w-full border-b border-line bg-transparent py-2 text-[max(16px,calc(16px/var(--s,1)))] lg:text-[14px] outline-none transition-colors placeholder:text-ink-dim focus:border-ink font-medium";
 
 /** Mail compose window. */
 export function ContactWindow({ open, delay = 0, onClose }: { open: boolean; delay?: number; onClose: () => void }) {
@@ -92,7 +92,7 @@ export function ContactWindow({ open, delay = 0, onClose }: { open: boolean; del
               required
               maxLength={5000}
               placeholder="Tell me roughly what you're building and what stage it's at…"
-              className="min-h-[120px] w-full flex-1 resize-none bg-transparent py-2 text-[16px] lg:text-[14px] leading-relaxed outline-none placeholder:text-ink-dim font-medium"
+              className="min-h-[120px] w-full flex-1 resize-none bg-transparent py-2 text-[max(16px,calc(16px/var(--s,1)))] lg:text-[14px] leading-relaxed outline-none placeholder:text-ink-dim font-medium"
             />
           </label>
           <div className="flex items-center justify-between gap-3 border-t border-line pt-3">

@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { MDXRemote } from "next-mdx-remote/rsc";
 import { BackToWork } from "@/components/case/back";
 import { Media, Pair, Step } from "@/components/case/blocks";
+import { FitHeight } from "@/components/case/fit-height";
 import { getAllProjects, getAllProjectSlugs, getProjectBySlug, SHORT_NAMES } from "@/lib/work";
 
 export function generateStaticParams() {
@@ -49,13 +50,14 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
   ];
 
   return (
-    <main className="mx-auto grid w-full max-w-[1480px] font-file gap-10 px-5 pb-28 pt-32 sm:px-10 md:grid-cols-[280px_1fr] md:gap-12 md:pt-28 lg:grid-cols-[320px_1fr] lg:gap-16">
+    <main className="fit mx-auto grid w-full max-w-[1480px] font-file gap-10 px-5 pb-28 pt-32 sm:px-10 md:grid-cols-[280px_1fr] md:gap-12 md:pt-28 lg:grid-cols-[320px_1fr] lg:gap-16">
       {/* Project details: a fixed column on the left that stays put while the work scrolls */}
       {/* Phones: a way back sits at the very top, since the details (with their own back link) come after the hero. */}
       <Link href="/?view=work" className="-order-3 text-[14.5px] font-medium text-ink-soft hover:text-ink md:hidden">
         ← Work
       </Link>
-      <aside className="text-[14px] leading-relaxed md:sticky md:top-24 md:max-h-[calc(100svh-7rem)] md:self-start md:overflow-y-auto md:pb-6 font-medium">
+      <aside className="text-[14px] leading-relaxed md:sticky md:top-24 md:self-start font-medium">
+        <FitHeight>
         <BackToWork className="max-md:hidden" />
         <dl className="mt-8 space-y-5 border-t border-line pt-5">
           {rows.map(([k, v]) => (
@@ -87,6 +89,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
             ))}
           </div>
         )}
+        </FitHeight>
       </aside>
 
       <div className="min-w-0 max-md:contents">
@@ -94,8 +97,8 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
             readable on both the page and the picture. */}
         <h1
           // On screens wider than the page column, reach past it to the right edge of the window (keeping the page padding).
-          style={{ marginRight: "min(0px, calc((1480px - 100vw) / 2))" }}
-          className="pointer-events-none relative z-10 -mb-[0.42em] text-right font-title max-md:-order-2 max-md:mb-[calc(-0.42em-2.5rem)] text-[clamp(60px,9.4vw,166px)] font-normal leading-[0.88] tracking-[-0.03em] text-white mix-blend-difference">
+          style={{ marginRight: "min(0px, calc((1480px - 100vw / var(--s, 1)) / 2))" }}
+          className="pointer-events-none relative z-10 -mb-[0.42em] text-right font-title max-md:-order-2 max-md:mb-[calc(-0.42em-2.5rem)] text-[clamp(60px,calc(9.4vw/var(--s,1)),166px)] font-normal leading-[0.88] tracking-[-0.03em] text-white mix-blend-difference">
           {name}
         </h1>
 
@@ -108,7 +111,7 @@ export default async function CasePage({ params }: { params: Promise<{ slug: str
 
         <Link href={`/case/${next.slug}`} className="group mt-24 block border-t border-line pt-6">
           <span className="text-[14px] text-ink-dim font-medium">Next project</span>
-          <span className="mt-2 block font-title text-[clamp(36px,5vw,72px)] font-normal leading-[0.95] tracking-[-0.03em] transition-colors group-hover:text-ink-soft">
+          <span className="mt-2 block font-title text-[clamp(36px,calc(5vw/var(--s,1)),72px)] font-normal leading-[0.95] tracking-[-0.03em] transition-colors group-hover:text-ink-soft">
             {SHORT_NAMES[next.slug] ?? next.title} →
           </span>
         </Link>

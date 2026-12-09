@@ -63,7 +63,7 @@ export function ChessLive({ show }: { show: boolean }) {
  * edge and the menu and roughly halfway down, nudged a little at random so it doesn't look placed. Where there's no room
  * beside the dial (phones, tablets), it opens under the dial instead, sized to the room above the bottom labels. */
 function ChessWindow({ game, open, onClose }: { game: Game; open: boolean; onClose: () => void }) {
-  const { W, H, dial } = usePanelLayout();
+  const { W, H, dial, ref } = usePanelLayout();
   const [nudge] = useState(() => ({ x: (Math.random() - 0.5) * 48, y: (Math.random() - 0.3) * 70 }));
   const BAR = 41 + 2 * 18 + 12; // the title bar's height, plus the two player names
 
@@ -72,8 +72,8 @@ function ChessWindow({ game, open, onClose }: { game: Game; open: boolean; onClo
   if (room - 60 >= 160) {
     const width = Math.min(300, room - 60);
     // The chess demo files sit above it on this side: keep clear of them, unless the screen is too short for both.
-    const files = landingSpot(W, H, dial, landingNotes);
-    const below = files.beside ? files.y + files.fh + 24 : 72;
+    const files = landingSpot(ref.W, ref.H, dial, landingNotes);
+    const below = files.beside ? (files.y * H) / ref.H + files.fh + 24 : 72;
     const top = Math.max(below, Math.min(H - width - BAR - 72, H / 2 - (width + BAR) / 2 + nudge.y));
     spot = { left: Math.round((room - width) / 2 + nudge.x), top: Math.round(Math.min(top, H - width - BAR - 16)), width };
   } else {

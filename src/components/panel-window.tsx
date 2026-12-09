@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { dialWidth } from "@/lib/use-mobile";
+import { useStage } from "@/lib/use-mobile";
 
 /** `open`, but only from the frame after mounting, so a window that mounts open still animates in. */
 export function useReveal(open: boolean) {
@@ -37,18 +37,12 @@ function nearFile(a: Anchor, W: number, H: number) {
 
 /** Screen size and where the windows go: beside the dial when there's room, otherwise below it. */
 export function usePanelLayout() {
-  const [size, setSize] = useState(() => ({ W: innerWidth, H: innerHeight }));
-  useEffect(() => {
-    const onResize = () => setSize({ W: innerWidth, H: innerHeight });
-    addEventListener("resize", onResize);
-    return () => removeEventListener("resize", onResize);
-  }, []);
-  const { W, H } = size;
+  const { s, W, H, dialW, ref } = useStage();
   // Same dial size as in dial-menu; the menu ring plus its labels reach about 27% of it.
-  const dial = dialWidth(W, H) * 0.27;
+  const dial = dialW * 0.27;
   const beside = W / 2 - dial - 40 - 24 >= 340;
   const gap = W / 2 + dial + 40; // distance from the screen edge to the window's inner edge
-  return { W, H, dial, beside, gap };
+  return { s, W, H, dial, beside, gap, ref };
 }
 
 // The three window buttons wear the macOS colours: red closes, yellow minimises, green expands. The little sign shows on hover.
@@ -60,7 +54,7 @@ const glyph = "h-2 w-2 fill-none stroke-current opacity-0 transition-opacity gro
 
 /**
  * Window frame for Contact, About and the note files. Sits beside the dial (below it on narrow screens), scales in and out, and has three dots: close, minimise to the title bar, and expand to fill the screen.
- * The title bar drags it anywhere on screen. On wide screens the bottom-left corner can be dragged to resize. It sits under the dial so the menu stays usable.
+ * The title bar drags it anywhere on screen. On wide screens the bottom-left corner can be dragged to resize. It sits under the dial so the menu stays usable, unless it was opened from a file.
  */
 export function PanelWindow({
   open,
@@ -86,7 +80,7 @@ export function PanelWindow({
   delay?: number;
   /** Cascade position (0, 1, 2...) when several windows are open at once: each sits a little lower and further in. */
   slot?: number;
-  /** Stacking order among windows; the dial always stays above them. */
+  /** Stacking order among windows. The dial stays above them, except for windows opened from a file. */
   z?: number;
   onFocus?: () => void;
   /** Open near the file this came from, instead of in the default spot. On a phone it just opens centrally with a small random drift. */
@@ -114,7 +108,7 @@ export function PanelWindow({
 }) {
   const shown = useReveal(open);
   const ref = useRef<HTMLDivElement>(null);
-  const { W, H, dial, beside, gap } = usePanelLayout();
+  const { s, W, H, dial, beside, gap } = usePanelLayout();
   const [minimised, setMinimised] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
@@ -139,7 +133,7 @@ export function PanelWindow({
   let box: React.CSSProperties;
   if (spot) box = { left: spot.left, top: spot.top, width: dims?.w ?? spot.width, translate: `${moved.x}px ${moved.y}px` };
   else if (expanded) box = { left: 24, right: 24, top: 72, bottom: 72 };
-  else if (anchor && beside) box = { ...nearFile(anchor, W, H), ...(dims ? { width: dims.w, height: minimised ? undefined : dims.h, maxHeight: undefined } : {}), translate: `${moved.x}px ${moved.y}px` };
+  else if (anchor && beside) box = { ...nearFile({ ...anchor, x: anchor.x / s, y: anchor.y / s, w: anchor.w / s, h: anchor.h / s }, W, H), ...(dims ? { width: dims.w, height: minimised ? undefined : dims.h, maxHeight: undefined } : {}), translate: `${moved.x}px ${moved.y}px` };
   else if (!beside && modal) box = { left: 16, right: 16, top: "50%", maxHeight: H * 0.74, maxWidth, marginInline: "auto", translate: `${moved.x}px calc(-50% + ${moved.y}px)` };
   else if (!beside) box = { left: 16, right: 16, top: H / 2 + dial + 16, bottom: minimised ? undefined : tall ? 10 : 56, translate: `${moved.x}px ${moved.y}px` };
   else if (dims) box = { right: 24, width: dims.w, height: minimised ? undefined : dims.h, top: "50%", translate: `${moved.x}px calc(-50% + ${down + moved.y}px)` };
@@ -154,8 +148,8 @@ export function PanelWindow({
     const bar = e.currentTarget;
     bar.setPointerCapture(e.pointerId);
     bar.onpointermove = (m) => {
-      const dx = Math.min(W - 96 - r.left, Math.max(96 - r.right, m.clientX - start.x));
-      const dy = Math.min(H - 44 - r.top, Math.max(-r.top, m.clientY - start.y));
+      const dx = Math.min(W - 96 - r.left / s, Math.max(96 - r.right / s, (m.clientX - start.x) / s));
+      const dy = Math.min(H - 44 - r.top / s, Math.max(-r.top / s, (m.clientY - start.y) / s));
       setMoved({ x: start.mx + dx, y: start.my + dy });
     };
     bar.onpointerup = bar.onpointercancel = () => {
@@ -167,13 +161,13 @@ export function PanelWindow({
 
   function startResize(e: React.PointerEvent<HTMLButtonElement>) {
     const r = ref.current!.getBoundingClientRect();
-    const start = { x: e.clientX, y: e.clientY, w: r.width, h: r.height };
+    const start = { x: e.clientX, y: e.clientY, w: r.width / s, h: r.height / s };
     const handle = e.currentTarget;
     handle.setPointerCapture(e.pointerId);
     handle.onpointermove = (m) =>
-      setDims(spot ? { w: Math.min(W - 48, Math.max(SPOT_MIN, start.w + (m.clientX - start.x))), h: 0 } : {
-        w: Math.min(W - 48, Math.max(MIN.w, start.w - (m.clientX - start.x))),
-        h: Math.min(H - 120, Math.max(MIN.h, start.h + (m.clientY - start.y))),
+      setDims(spot ? { w: Math.min(W - 48, Math.max(SPOT_MIN, start.w + (m.clientX - start.x) / s)), h: 0 } : {
+        w: Math.min(W - 48, Math.max(MIN.w, start.w - (m.clientX - start.x) / s)),
+        h: Math.min(H - 120, Math.max(MIN.h, start.h + (m.clientY - start.y) / s)),
       });
     handle.onpointerup = () => {
       handle.onpointermove = null;
@@ -200,7 +194,7 @@ export function PanelWindow({
         shown ? "scale-100 opacity-100" : "pointer-events-none scale-90 opacity-0 blur-[2px]"
       }`}
       onPointerDown={onFocus}
-      style={{ ...box, zIndex: popup ? 60 + z : z, transformOrigin: spot || popup ? "center center" : beside ? "left center" : "center top", transitionDelay: shown ? `${delay}ms` : "0ms" }}
+      style={{ ...box, zoom: s, zIndex: popup ? 60 + z : anchor ? 40 + z : z, /* a window opened from a file covers the dial */ transformOrigin: spot || popup ? "center center" : beside ? "left center" : "center top", transitionDelay: shown ? `${delay}ms` : "0ms" }}
     >
       {!expanded && perch}
       <div

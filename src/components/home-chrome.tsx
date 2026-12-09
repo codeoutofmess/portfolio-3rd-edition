@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { AwwwardsRibbon } from "@/components/awwwards-ribbon";
 import { ChessLive } from "@/components/chess-live";
 import { TypedText } from "@/components/typed-text";
 import { useIntroPhase } from "@/lib/intro";
@@ -210,7 +211,7 @@ export function TopBar({ fade = false }: { fade?: boolean }) {
   };
 
   return (
-    <div className="pointer-events-none fixed inset-x-0 top-0 z-[15] h-24 text-[13px] sm:h-16 leading-snug font-medium">
+    <div className="fit pointer-events-none fixed inset-x-0 top-0 z-[15] h-24 text-[13px] sm:h-16 leading-snug font-medium">
       {fade && <div aria-hidden className="absolute inset-x-0 top-0 h-[118px] sm:h-[88px] bg-[linear-gradient(to_bottom,var(--color-bg)_62%,transparent)]" />}
       <h1 className="absolute inset-x-0 top-14 text-center text-[19px] sm:top-4 sm:text-[22px] font-medium leading-8 tracking-tighter">
         {/* The name refreshes the site: a full reload, fresh on the home dial with nothing open. */}
@@ -333,7 +334,7 @@ export function HomeChrome({ landing = false }: { landing?: boolean }) {
   return (
     <>
       <TopBar />
-      <div className="pointer-events-none fixed inset-0 z-[15] text-[13px] leading-snug font-medium">
+      <div className="fit pointer-events-none fixed inset-0 z-[15] text-[13px] leading-snug font-medium">
       <div className="absolute inset-x-0 bottom-11 text-center sm:bottom-16 lg:bottom-4">
         <p className="text-[18px] font-normal"><TypedText text={`Portfolio — ${site.edition.toLowerCase().replace(/\b[a-z]/g, (c) => c.toUpperCase())}`} delay={550} /></p>
         <p className="mt-1.5 font-file text-ink-soft"><TypedText text="Designer / Developer" delay={750} /></p>
@@ -346,6 +347,9 @@ export function HomeChrome({ landing = false }: { landing?: boolean }) {
       </div>
 
       <ChessLive show={landing} />
+
+      {/* Landing only: on a phone it would cover case study text and the open sections. */}
+      {landing && <AwwwardsRibbon />}
     </>
   );
 }

@@ -6,6 +6,7 @@ import { behanceProjects } from "@/content/behance";
 import { notes } from "@/content/notes";
 import { coverFor, getAllProjects, SHORT_NAMES } from "@/lib/work";
 import { SiteChrome } from "@/components/site-chrome";
+import { stageScale } from "@/lib/stage";
 import { site } from "@/lib/site";
 import "./globals.css";
 
@@ -31,6 +32,8 @@ const display = Barlow_Condensed({
 
 const THEME_SCRIPT = `try{var t=localStorage.getItem("theme");if(t!=="light"&&t!=="dark")t="dark";document.documentElement.dataset.theme=t}catch(e){}try{if(sessionStorage.getItem("intro-seen")&&!/[?&]intro/.test(location.search))document.documentElement.dataset.seen="1"}catch(e){}`;
 
+const SCALE_SCRIPT = `(function(f){function z(){document.documentElement.style.setProperty("--s",f(innerWidth,innerHeight))}z();addEventListener("resize",z)})(${stageScale})`;
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: `${site.name} — Designer & front-end developer, Wellington`,
@@ -54,6 +57,7 @@ export default function RootLayout({
       <head>
         {/* Before first paint: the visitor's saved theme, else dark. */}
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        <script dangerouslySetInnerHTML={{ __html: SCALE_SCRIPT }} />
       </head>
       <body className="relative flex min-h-full flex-col bg-bg font-sans text-ink">
         <Loader files={files} />

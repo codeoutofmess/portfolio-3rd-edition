@@ -140,17 +140,18 @@ export function Loader({ files }: { files: LoaderFile[] }) {
             className="intro-piece absolute left-1/2 top-1/2 block"
             style={
               {
-                width: w,
-                height: `calc(${w} * 0.78 + 24px)`,
-                marginLeft: `calc(${w} / -2)`,
-                marginTop: `calc(${w} * -0.39)`,
+                width: `calc(${w} * var(--s, 1))`,
+                marginLeft: `calc(${w} * var(--s, 1) / -2)`,
+                marginTop: `calc(${w} * var(--s, 1) * -0.39)`,
                 "--x": `${p.x}vw`,
                 "--y": `${p.y}vh`,
                 "--go": `${p.go}s`,
               } as React.CSSProperties
             }
           >
-            <File f={f} />
+            <span className="fit block" style={{ width: w, height: `calc(${w} * 0.78 + 24px)` }}>
+              <File f={f} />
+            </span>
           </span>
         );
       })}

@@ -9,7 +9,7 @@
   --color-line: rgba(11, 11, 11, 0.14);
   --folder-back: #c4c4be;
   --folder-front: #e6e6e1;
-  --dial: min(94vw, 72svh, 600px); /* the dial's width; keep in step with dialWidth() in use-mobile.ts */
+  --dial: min(94vw, 72svh, calc(600px * var(--s, 1))); /* the dial's width; keep in step with dialWidth() in use-mobile.ts */
   /* Live chess piece shading, left edge to right edge (see chess-pieces.tsx). White is greyed in light mode. */
   --pw-0: #8f8f89;
   --pw-1: #c4c4be;
@@ -24,7 +24,7 @@
 }
 @media (max-width: 767.98px) {
   :root {
-    --dial: min(72vw, 72svh, 600px);
+    --dial: min(72vw, 72svh, calc(600px * var(--s, 1)));
     --ring: 1.2059; /* 205 / 170 */
   }
 }
@@ -59,6 +59,11 @@
   --font-display: var(--font-display);
   --font-title: var(--font-bricolage);
   --font-file: var(--font-geist-mono);
+}
+
+/* Scaled with the screen (see lib/stage.ts). Not for anything positioned from pointer coordinates in script. */
+.fit {
+  zoom: var(--s, 1);
 }
 
 html {

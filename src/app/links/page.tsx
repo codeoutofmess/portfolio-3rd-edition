@@ -15,7 +15,7 @@ const LINKS: [string, string][] = [
 /** Where the QR code on the ID card lands: my links as big buttons, under the same top bar as every page. */
 export default function LinksPage() {
   return (
-    <main className="mx-auto flex w-full max-w-[420px] flex-col items-center px-5 pb-16 pt-[100px] sm:pt-[64px]">
+    <main className="fit mx-auto flex w-full max-w-[420px] flex-col items-center px-5 pb-16 pt-[100px] sm:pt-[64px]">
       <p className="text-center font-file text-[13px] font-medium text-ink-soft">Designer / Developer · Wellington, NZ</p>
       <Available className="mt-2 text-[13px] font-medium" />
       <ul className="mt-8 flex w-full flex-col gap-3">

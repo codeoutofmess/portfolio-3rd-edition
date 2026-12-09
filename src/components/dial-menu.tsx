@@ -11,6 +11,7 @@ import type { WorkItem } from "@/components/work-scatter";
 import { TypedTspans } from "@/components/typed-text";
 import { useIntroPhase } from "@/lib/intro";
 import { sound } from "@/lib/sound";
+import { stageScale } from "@/lib/stage";
 import { dialWidth, useMobile, useViewport } from "@/lib/use-mobile";
 import type { Discipline } from "@/lib/work";
 
@@ -114,7 +115,7 @@ export function DialMenu({ items }: { items: WorkItem[] }) {
   r2Ref.current = r2;
   const labelGap = mobile ? CONFIG.labelGapPhone : CONFIG.labelGap;
   // Phone labels are sized in screen px: the dial's units shrink with the dial.
-  const labelUnits = mobile && W ? (CONFIG.labelPhone * 1000) / dialWidth(W, H) : undefined;
+  const labelUnits = mobile && W ? (CONFIG.labelPhone * stageScale(W, H) * 1000) / dialWidth(W, H) : undefined;
   // While the opening loader plays, the real dial waits at its starting angle, so the hand-off from the loader's balls is seamless.
   const introRef = useRef(true);
   introRef.current = useIntroPhase() === "wait";

@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import { FileSlider, type Slide } from "@/components/file-slider";
-import { dialWidth, useMobile, useReducedMotion } from "@/lib/use-mobile";
+import { useMobile, useReducedMotion, useStage } from "@/lib/use-mobile";
 import type { Discipline } from "@/lib/work";
 
 export interface WorkItem {
@@ -332,22 +332,16 @@ function WorkSlider({ items, filter, view, open }: WorkProps) {
 }
 
 function WorkDesktop({ items, filter, view, open }: { items: WorkItem[]; filter: Discipline | "all"; view: "work" | "archive"; open: boolean }) {
-  // Only mounted after the first user interaction, so window is safe to read here.
-  const [size, setSize] = useState(() => ({ W: innerWidth, H: innerHeight }));
   const [hover, setHover] = useState<string>();
   const reduce = useReducedMotion();
 
-  useEffect(() => {
-    const onResize = () => setSize({ W: innerWidth, H: innerHeight });
-    addEventListener("resize", onResize);
-    return () => removeEventListener("resize", onResize);
-  }, []);
-
   // Work shows the selected projects (narrowed by the Graphic / UX / Dev ring); Archive shows all the others, scattered.
   const shown = useMemo(() => items.filter((it) => (view === "archive" ? !it.selected : it.selected && (filter === "all" || it.groups.includes(filter)))), [items, filter, view]);
-  const { W, H } = size;
+  // Arranged once for the reference screen, then stretched to this one, so the scatter is the same everywhere.
+  const { s: scale, W: vw, H: vh, ref, refDialW } = useStage();
+  const { W, H } = ref;
   // Matches the dial's outer ring plus its labels (see the svg width in dial-menu).
-  const avoidR = dialWidth(W, H) * 0.37 + 12;
+  const avoidR = refDialW * 0.37 + 12;
   const dialR = avoidR - 12; // the dial's outer ring and labels
   // The details text has two fixed places, one on each side of the dial, between the dial and the files. Both are kept
   // clear of files when the files are laid out, so the text never covers one. If the screen is too tight for the full
@@ -378,7 +372,7 @@ function WorkDesktop({ items, filter, view, open }: { items: WorkItem[]; filter:
   let panel: React.CSSProperties | undefined;
   if (active) {
     const spot = spots[k].x + w / 2 < W / 2 ? left : right;
-    panel = { left: spot.x, top: spot.y, width: pw };
+    panel = { left: (spot.x * vw) / W, top: (spot.y * vh) / H, width: pw, zoom: scale };
   }
 
   return (
@@ -398,7 +392,8 @@ function WorkDesktop({ items, filter, view, open }: { items: WorkItem[]; filter:
       {items.map((it) => {
         const i = shown.indexOf(it);
         const live = open && i >= 0;
-        const s = spots[i] ?? { x: 0, y: 0 };
+        const at = spots[i] ?? { x: 0, y: 0 };
+        const s = { x: ((at.x + w / 2) * vw) / W - w / 2, y: ((at.y + h / 2) * vh) / H - h / 2 };
         const on = live && it.slug === hover;
         const File = it.external ? "a" : Link;
         return (
@@ -425,16 +420,17 @@ function WorkDesktop({ items, filter, view, open }: { items: WorkItem[]; filter:
             style={
               {
                 width: w,
+                zoom: scale,
                 // Closed: fly back into the dial and fade out.
-                transform: live ? `translate(${s.x}px, ${s.y}px)` : `translate(${W / 2 - w / 2}px, ${H / 2 - h / 2}px) scale(0.2)`,
+                transform: live ? `translate(${s.x}px, ${s.y}px)` : `translate(${vw / 2 - w / 2}px, ${vh / 2 - h / 2}px) scale(0.2)`,
                 opacity: live ? 1 : 0,
                 pointerEvents: live ? undefined : "none",
                 // One by one, quickly, both ways: out in arrival order, back in down the list.
                 transitionDelay: live ? (reduce ? undefined : `${rank[i] * CONFIG.outStep}ms`) : `${items.indexOf(it) * 12}ms`,
                 // The ring arrives first; the scattered folders follow 200ms after its last one. Reduced motion: all at once.
                 animationDelay: `${reduce || i < 0 ? 0 : it.selected ? rank[i] * CONFIG.stagger : selCount * CONFIG.stagger + 200 + rank[i] * CONFIG.stagger}ms`,
-                "--from-x": `${W / 2 - w / 2}px`,
-                "--from-y": `${H / 2 - h / 2}px`,
+                "--from-x": `${vw / 2 - w / 2}px`,
+                "--from-y": `${vh / 2 - h / 2}px`,
               } as React.CSSProperties
             }
           >
